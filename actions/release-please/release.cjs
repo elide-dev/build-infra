@@ -25,6 +25,9 @@ async function run() {
         HOME: process.env.HOME,
         GIT_TERMINAL_PROMPT: '0',
         GH_TOKEN,
+        TAG_SIGNING_FORMAT: process.env.TAG_SIGNING_FORMAT,
+        TAG_SIGNING_FINGERPRINT: process.env.TAG_SIGNING_FINGERPRINT,
+        TAG_SIGNING_PASSPHRASE: process.env.TAG_SIGNING_PASSPHRASE,
         TAG_SIGNING_KEY: process.env.TAG_SIGNING_KEY,
       },
     });

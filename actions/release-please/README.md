@@ -83,7 +83,7 @@ account `roles/secretmanager.secretAccessor` on **only its listed secrets**.
 
 | GitHub environment | Nonsecret Actions variables | Secret Manager contents |
 | --- | --- | --- |
-| `release` | `RELEASE_WIF_PROVIDER`, `RELEASE_SERVICE_ACCOUNT`, `ROBOELIDE_KEY_SECRET`, `RELEASE_TAG_KEY_SECRET` | The shared roboelide PEM and the repo's dedicated OpenSSH signing private key (unencrypted for unattended Git signing) |
+| `release` | `RELEASE_WIF_PROVIDER`, `RELEASE_SERVICE_ACCOUNT`, `ROBOELIDE_KEY_SECRET`, `RELEASE_TAG_KEY_SECRET` | The shared roboelide PEM and the tag signing key (OpenSSH by default, or OpenPGP as described below) |
 | `release-signing` | `ASSET_WIF_PROVIDER`, `ASSET_SERVICE_ACCOUNT`, `ASSET_GPG_KEY_SECRET`, `ASSET_GPG_PASSPHRASE_SECRET`, `ASSET_GPG_FINGERPRINT` | An ASCII-armored OpenPGP secret signing subkey export and its passphrase |
 
 Set provider variables to `projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER`
@@ -102,6 +102,31 @@ On a retry the workflow accepts a pre-existing tag only when its signature,
 embedded tag name and commit match. Finish interrupted releases before
 rotating the signing key. Allow a newly reviewed workflow SHA in Google before
 updating callers, then remove the old SHA after migration.
+
+## Sign tags as elidebot with OpenPGP
+
+Set `RELEASE_TAG_SIGNING_FORMAT=openpgp` in the protected `release`
+environment. The tagger is `elidebot <elidebot@elide.dev>`. The release job
+still pushes with the repository-scoped roboelide installation token.
+Configure these three variables:
+
+| Variable | Value |
+| --- | --- |
+| `RELEASE_TAG_KEY_SECRET` | Secret Manager version containing an ASCII-armored secret signing subkey export |
+| `RELEASE_TAG_PASSPHRASE_SECRET` | Secret Manager version containing its passphrase |
+| `RELEASE_TAG_FINGERPRINT` | Full 40-character uppercase fingerprint of the exact signing key or subkey |
+
+Grant the release service account access to both secret versions through
+their owning secrets. Register the corresponding public certificate, including
+the signing subkey and verified email `elidebot@elide.dev`, on the personal
+GitHub account `elidebot`. A dedicated release signing subkey allows the primary
+private key to stay offline. Distribute the public certificate so consumers can
+check the fingerprint and run `git verify-tag TAG` in a trusted keyring.
+
+The workflow checks the tag signature locally against the pinned fingerprint.
+After pushing, it checks GitHub's verification result for the annotated tag
+object before creating the release. If GitHub reports an unregistered key,
+correct the public key registration and rerun against the same signed tag.
 
 ## Sign qualified assets
 

@@ -12,7 +12,7 @@ Pin consumers to a full commit SHA. Each action documents its required permissio
 ## Releases
 
 The [release workflow and onboarding guide](actions/release-please/README.md) covers
-Release Please with `roboelide`, SSH-signed Git tags, and OpenPGP asset signing
+Release Please with `roboelide`, SSH or `elidebot` OpenPGP tag signatures, and OpenPGP asset signing
 through Google Cloud workload identity.
 
 ## Binary size reports
