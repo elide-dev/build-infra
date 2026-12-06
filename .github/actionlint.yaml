@@ -1,0 +1,5 @@
+paths:
+  '.github/workflows/{release-please,sign-release-assets}.yml':
+    ignore:
+      # GitHub.com's reusable workflow identity was added after actionlint 1.7.12.
+      - 'property "workflow_sha" is not defined in object type'
