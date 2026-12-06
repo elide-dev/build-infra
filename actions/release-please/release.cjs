@@ -15,10 +15,19 @@ async function run() {
   // another discovery pass could pick up a different PR merged in between.
   const publish = github.createRelease.bind(github);
   github.createRelease = async (release, options) => {
-    execFileSync('bash', [
+    execFileSync('/bin/bash', [
       path.join(__dirname, 'sign-tag.sh'), `https://github.com/${owner}/${repo}.git`,
       release.tag.toString(), release.sha,
-    ], {stdio: 'inherit'});
+    ], {
+      stdio: 'inherit',
+      env: {
+        PATH: '/usr/bin:/bin',
+        HOME: process.env.HOME,
+        GIT_TERMINAL_PROMPT: '0',
+        GH_TOKEN,
+        TAG_SIGNING_KEY: process.env.TAG_SIGNING_KEY,
+      },
+    });
     return publish(release, {...options, forceTag: false});
   };
 
