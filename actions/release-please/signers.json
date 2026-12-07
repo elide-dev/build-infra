@@ -1,0 +1,11 @@
+{
+  "default": {
+    "tag_format": "openpgp",
+    "tag_key": "elide-ci/default-tag-key/1",
+    "tag_passphrase": "elide-ci/default-tag-passphrase/1",
+    "tag_fingerprint": "elide-ci/default-tag-fingerprint/1",
+    "asset_key": "elide-ci/default-asset-key/1",
+    "asset_passphrase": "elide-ci/default-asset-passphrase/1",
+    "asset_fingerprint": "elide-ci/default-asset-fingerprint/1"
+  }
+}
