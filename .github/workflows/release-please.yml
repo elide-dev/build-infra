@@ -2,6 +2,10 @@ name: Release Please
 on:
   workflow_call:
     inputs:
+      signer:
+        description: Signing identity registered in build-infra
+        type: string
+        default: default
       config-file:
         type: string
         default: release-please-config.json
@@ -61,6 +65,10 @@ jobs:
           repository: elide-dev/build-infra
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
+      - id: signer
+        env:
+          SIGNER: ${{ inputs.signer }}
+        run: bash actions/release-please/select-signer.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -69,19 +77,21 @@ jobs:
       - run: pnpm install --filter @elide-build-infra/release-please --prod --frozen-lockfile --ignore-scripts
       - uses: ./actions/cloud-identity
         with:
-          provider: ${{ vars.RELEASE_WIF_PROVIDER }}
-          service-account: ${{ vars.RELEASE_SERVICE_ACCOUNT }}
+          provider: projects/366849973209/locations/global/workloadIdentityPools/github-release/providers/github
+          service-account: release@elide-ci.iam.gserviceaccount.com
       - id: keys
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: |
-            app:${{ vars.ROBOELIDE_KEY_SECRET }}
-            tag:${{ vars.RELEASE_TAG_KEY_SECRET }}
+            app:elide-ci/roboelide-app-key/1
+            tag:${{ steps.signer.outputs.tag_key }}
       - id: tag-passphrase
-        if: vars.RELEASE_TAG_SIGNING_FORMAT == 'openpgp'
+        if: steps.signer.outputs.tag_format == 'openpgp'
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
-          secrets: passphrase:${{ vars.RELEASE_TAG_PASSPHRASE_SECRET }}
+          secrets: |
+            passphrase:${{ steps.signer.outputs.tag_passphrase }}
+            fingerprint:${{ steps.signer.outputs.tag_fingerprint }}
       - id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -94,8 +104,8 @@ jobs:
         run: node actions/release-please/release.cjs
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          TAG_SIGNING_FORMAT: ${{ vars.RELEASE_TAG_SIGNING_FORMAT || 'ssh' }}
-          TAG_SIGNING_FINGERPRINT: ${{ vars.RELEASE_TAG_FINGERPRINT }}
+          TAG_SIGNING_FORMAT: ${{ steps.signer.outputs.tag_format }}
+          TAG_SIGNING_FINGERPRINT: ${{ steps.tag-passphrase.outputs.fingerprint }}
           TAG_SIGNING_PASSPHRASE: ${{ steps.tag-passphrase.outputs.passphrase }}
           TAG_SIGNING_KEY: ${{ steps.keys.outputs.tag }}
           CONFIG_FILE: ${{ inputs.config-file }}

@@ -2,6 +2,14 @@ name: Sign release assets
 on:
   workflow_call:
     inputs:
+      signer:
+        description: Signing identity registered in build-infra
+        type: string
+        default: default
+      scheme:
+        description: Asset signatures to produce (openpgp, sigstore, or both)
+        type: string
+        default: both
       artifact:
         description: Artifact from the calling run containing the qualified release assets
         type: string
@@ -37,30 +45,46 @@ jobs:
           repository: elide-dev/build-infra
           ref: ${{ job.workflow_sha }}
           persist-credentials: false
+      - id: signer
+        env:
+          SIGNER: ${{ inputs.signer }}
+        run: bash actions/release-please/select-signer.sh
       - name: Require one named input artifact
         env:
+          SCHEME: ${{ inputs.scheme }}
           ARTIFACT: ${{ inputs.artifact }}
-        run: '[[ "$ARTIFACT" =~ [^[:space:]] ]]'
+        run: '[[ "$ARTIFACT" =~ [^[:space:]] && "$SCHEME" =~ ^(openpgp|sigstore|both)$ ]]'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/release-assets
       - uses: ./actions/cloud-identity
+        if: inputs.scheme != 'sigstore'
         with:
-          provider: ${{ vars.ASSET_WIF_PROVIDER }}
-          service-account: ${{ vars.ASSET_SERVICE_ACCOUNT }}
+          provider: projects/366849973209/locations/global/workloadIdentityPools/github-release/providers/github
+          service-account: asset-signer@elide-ci.iam.gserviceaccount.com
       - id: keys
+        if: inputs.scheme != 'sigstore'
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: |
-            key:${{ vars.ASSET_GPG_KEY_SECRET }}
-            passphrase:${{ vars.ASSET_GPG_PASSPHRASE_SECRET }}
+            fingerprint:${{ steps.signer.outputs.asset_fingerprint }}
+            key:${{ steps.signer.outputs.asset_key }}
+            passphrase:${{ steps.signer.outputs.asset_passphrase }}
       - name: Create detached signatures
+        if: inputs.scheme != 'sigstore'
         env:
           SIGNING_KEY: ${{ steps.keys.outputs.key }}
           SIGNING_PASSPHRASE: ${{ steps.keys.outputs.passphrase }}
-          SIGNING_FINGERPRINT: ${{ vars.ASSET_GPG_FINGERPRINT }}
+          SIGNING_FINGERPRINT: ${{ steps.keys.outputs.fingerprint }}
         run: bash actions/release-please/sign-assets.sh "$RUNNER_TEMP/release-assets" "$RUNNER_TEMP/signed"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: inputs.scheme != 'openpgp'
+        with:
+          cosign-release: v3.1.6
+      - name: Sign downloads with the GitHub Actions OIDC identity
+        if: inputs.scheme != 'openpgp'
+        run: bash actions/release-please/sign-sigstore.sh "$RUNNER_TEMP/release-assets" "$RUNNER_TEMP/signed"
       - id: name
         run: echo "artifact=release-signatures-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

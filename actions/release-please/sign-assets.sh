@@ -20,7 +20,7 @@ find . -type f -print0 > "$GNUPGHOME/files"
 while IFS= read -r -d '' file; do
   output="$destination/signatures/$file.asc"
   mkdir -p -- "$(dirname -- "$output")"
-  gpg --batch --pinentry-mode loopback --passphrase-fd 3 --local-user "$SIGNING_FINGERPRINT" \
+  gpg --batch --pinentry-mode loopback --passphrase-fd 3 --local-user "${SIGNING_FINGERPRINT}!" \
     --armor --detach-sign --output "$output" -- "$file" 3<<<"$SIGNING_PASSPHRASE"
   gpg --batch --verify "$output" "$file"
 done < "$GNUPGHOME/files"
