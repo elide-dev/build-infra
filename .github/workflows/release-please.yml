@@ -39,7 +39,6 @@ on:
         value: ${{ jobs.release.outputs.prs }}
 permissions:
   contents: read
-  id-token: write
 jobs:
   source:
     if: inputs.require-source-l4
@@ -47,6 +46,9 @@ jobs:
       contents: read
     uses: ./.github/workflows/verify-source.yml
   release:
+    permissions:
+      contents: read
+      id-token: write
     needs: source
     if: >-
       !cancelled() &&
