@@ -9,6 +9,12 @@ and Bun/Turbo caching. The [shared build cache](actions/buildcache/README.md)
 connects sccache and Gradle builds to Elide’s OIDC-authenticated Buildbarn cache.
 Pin consumers to a full commit SHA. Each action documents its required permissions.
 
+## Releases
+
+The [release workflow and onboarding guide](actions/release-please/README.md) covers
+Release Please with `roboelide`, SSH or `elidebot` OpenPGP tag signatures, and OpenPGP asset signing
+through Google Cloud workload identity.
+
 ## Binary size reports
 
 Elide Runtime uses the [devops CLI](services/client) to record binary sizes with

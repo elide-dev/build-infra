@@ -1,0 +1,7 @@
+{
+  "name": "@elide-build-infra/release-please",
+  "private": true,
+  "dependencies": {
+    "release-please": "17.12.0"
+  }
+}

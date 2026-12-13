@@ -4,3 +4,4 @@ node_modules/
 .codebase/
 build/
 .idea/
+gha-creds-*.json

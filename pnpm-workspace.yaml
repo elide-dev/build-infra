@@ -1,4 +1,5 @@
 packages:
+  - actions/release-please
   - services/client
   - services/commons
   - services/devstat

@@ -1,0 +1,112 @@
+name: Release Please
+on:
+  workflow_call:
+    inputs:
+      signer:
+        description: Signing identity registered in build-infra
+        type: string
+        default: default
+      config-file:
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        type: string
+        default: .release-please-manifest.json
+    outputs:
+      release_created:
+        value: ${{ jobs.release.outputs.release_created }}
+      release_sha:
+        value: ${{ jobs.release.outputs.release_sha }}
+      tag_name:
+        value: ${{ jobs.release.outputs.tag_name }}
+      version:
+        value: ${{ jobs.release.outputs.version }}
+      releases_created:
+        value: ${{ jobs.release.outputs.releases_created }}
+      releases:
+        value: ${{ jobs.release.outputs.releases }}
+      prs_created:
+        value: ${{ jobs.release.outputs.prs_created }}
+      prs:
+        value: ${{ jobs.release.outputs.prs }}
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  release:
+    if: >-
+      github.repository_owner_id == '101684957' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.ref_protected
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: roboelide-release-${{ github.repository }}
+      cancel-in-progress: false
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      release_sha: ${{ steps.release.outputs.release_sha }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      releases: ${{ steps.release.outputs.releases }}
+      prs_created: ${{ steps.release.outputs.prs_created }}
+      prs: ${{ steps.release.outputs.prs }}
+    steps:
+      - name: Require the immutable workflow revision
+        env:
+          RELEASE_WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: '[[ "$RELEASE_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]'
+      - name: Check out the reviewed release implementation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: elide-dev/build-infra
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - id: signer
+        env:
+          SIGNER: ${{ inputs.signer }}
+        run: bash actions/release-please/select-signer.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --filter @elide-build-infra/release-please --prod --frozen-lockfile --ignore-scripts
+      - uses: ./actions/cloud-identity
+        with:
+          provider: projects/366849973209/locations/global/workloadIdentityPools/github-release/providers/github
+          service-account: release@elide-ci.iam.gserviceaccount.com
+      - id: keys
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |
+            app:elide-ci/roboelide-app-key/1
+            tag:${{ steps.signer.outputs.tag_key }}
+      - id: tag-passphrase
+        if: steps.signer.outputs.tag_format == 'openpgp'
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: |
+            passphrase:${{ steps.signer.outputs.tag_passphrase }}
+            fingerprint:${{ steps.signer.outputs.tag_fingerprint }}
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: Iv23liKJHApFtA2WU4Aq
+          private-key: ${{ steps.keys.outputs.app }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - id: release
+        run: node actions/release-please/release.cjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG_SIGNING_FORMAT: ${{ steps.signer.outputs.tag_format }}
+          TAG_SIGNING_FINGERPRINT: ${{ steps.tag-passphrase.outputs.fingerprint }}
+          TAG_SIGNING_PASSPHRASE: ${{ steps.tag-passphrase.outputs.passphrase }}
+          TAG_SIGNING_KEY: ${{ steps.keys.outputs.tag }}
+          CONFIG_FILE: ${{ inputs.config-file }}
+          MANIFEST_FILE: ${{ inputs.manifest-file }}

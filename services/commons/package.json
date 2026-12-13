@@ -2,7 +2,7 @@
   "name": "@elide-build-infra/commons",
   "version": "1.0.0",
   "devDependencies": {
-    "@biomejs/biome": "2.6.8"
+    "@biomejs/biome": "2.6.10"
   },
   "scripts": {
     "fmt": "biome format --write package.json ./*.mts",
