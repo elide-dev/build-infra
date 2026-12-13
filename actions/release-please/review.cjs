@@ -1,7 +1,9 @@
+const {existsSync} = require('node:fs');
 const {execFileSync} = require('node:child_process');
 
 function pages(path) {
-  const result = execFileSync('gh', ['api', '--paginate', '--slurp', path], {
+  const gh = existsSync('/usr/bin/gh') ? '/usr/bin/gh' : '/usr/local/bin/gh';
+  const result = execFileSync(gh, ['api', '--paginate', '--slurp', path], {
     encoding: 'utf8',
     env: {PATH: '/usr/bin:/bin:/usr/local/bin', HOME: process.env.HOME, GH_TOKEN: process.env.GH_TOKEN},
     maxBuffer: 16 * 1024 * 1024,
