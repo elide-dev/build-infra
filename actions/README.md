@@ -10,6 +10,9 @@ Consumers pin each action to a reviewed commit in this repository. Replace
 | `elide-dev/build-infra/actions/cache-build@COMMIT_SHA` | Check out a Bun/Turbo repo with a root bun.lock, install Bun and Node, then pass a stable job name as `scope`. Caches Bun downloads and Turbo outputs. |
 | `elide-dev/build-infra/actions/renovate@COMMIT_SHA` | Run on a trusted schedule or manual dispatch on a Linux Docker runner. Targets the calling repository. Defaults to the job token. Grant contents and pull-requests write and enable Actions-created PRs. Pass a short-lived installation token as `token` when downstream PR workflows must run. |
 
+Use [release provenance](release-provenance/README.md) to attest release files in an isolated job,
+compare independent rebuilds and verify every file before publication.
+
 ## Google Cloud example
 
 ```yaml

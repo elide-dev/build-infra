@@ -30,6 +30,27 @@ and read `tag_name`, `release_sha` and `version`. For monorepos,
 `{path, tag_name, version, sha, draft}`. `prs_created` and `prs` describe
 the release PRs opened or updated, including their number and branch names.
 
+Use [release provenance](../release-provenance/README.md) to attest release files in an isolated job,
+compare independent rebuilds and verify every file before publication.
+
+## Require release review
+
+Set `with.require-release-review: true` on the reusable workflow call to
+check the exact candidate before signing. The default is false for existing
+callers. Require one merged PR targeting the default branch with this merge
+SHA and a human approval on its final head from someone other than the PR
+author. The vote must predate the merge and remain effective. Direct pushes,
+ambiguous merges, missing evidence and API errors block tagging. Enable
+required reviews and stale approval dismissal before opting in. A release
+merged without qualifying review needs a new reviewed release candidate.
+
+This checks only the release PR. [SLSA v1.2 Source L4](https://slsa.dev/spec/v1.2/source-requirements)
+also needs continuous review enforcement for all changes, trusted identities,
+history and tag protection, source provenance and evidence of control
+continuity. Enforce reviewer eligibility and independence from change authors
+in the source control system, including for bot-created PRs. Preserve policy
+and audit records separately from the build attestation.
+
 ## Choose a signer
 
 Omit `signer` to use the organization’s `default` identity. For a different

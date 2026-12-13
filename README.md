@@ -15,6 +15,9 @@ The [release workflow and onboarding guide](actions/release-please/README.md) co
 Release Please with `roboelide`, SSH or `elidebot` OpenPGP tag signatures, and OpenPGP asset signing
 through Google Cloud workload identity.
 
+Use [release provenance](actions/release-provenance/README.md) to attest release files in an isolated job,
+compare independent rebuilds and verify every file before publication.
+
 ## Binary size reports
 
 Elide Runtime uses the [devops CLI](services/client) to record binary sizes with
