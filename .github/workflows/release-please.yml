@@ -6,6 +6,10 @@ on:
         description: Signing identity registered in build-infra
         type: string
         default: default
+      require-release-review:
+        description: Require independent approval of the final release PR head before merge
+        type: boolean
+        default: false
       config-file:
         type: string
         default: release-please-config.json
@@ -108,5 +112,6 @@ jobs:
           TAG_SIGNING_FINGERPRINT: ${{ steps.tag-passphrase.outputs.fingerprint }}
           TAG_SIGNING_PASSPHRASE: ${{ steps.tag-passphrase.outputs.passphrase }}
           TAG_SIGNING_KEY: ${{ steps.keys.outputs.tag }}
+          REQUIRE_RELEASE_REVIEW: ${{ inputs.require-release-review }}
           CONFIG_FILE: ${{ inputs.config-file }}
           MANIFEST_FILE: ${{ inputs.manifest-file }}

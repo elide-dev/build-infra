@@ -15,6 +15,9 @@ async function run() {
   // another discovery pass could pick up a different PR merged in between.
   const publish = github.createRelease.bind(github);
   github.createRelease = async (release, options) => {
+    if (process.env.REQUIRE_RELEASE_REVIEW === 'true') {
+      require('./review.cjs').requireReview(GITHUB_REPOSITORY, GITHUB_REF_NAME, release.sha);
+    }
     execFileSync('/bin/bash', [
       path.join(__dirname, 'sign-tag.sh'), `https://github.com/${owner}/${repo}.git`,
       release.tag.toString(), release.sha,
