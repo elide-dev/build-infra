@@ -30,6 +30,9 @@ and read `tag_name`, `release_sha` and `version`. For monorepos,
 `{path, tag_name, version, sha, draft}`. `prs_created` and `prs` describe
 the release PRs opened or updated, including their number and branch names.
 
+Use [release provenance](../release-provenance/README.md) to attest release files in an isolated job,
+compare independent rebuilds and verify every file before publication.
+
 ## Choose a signer
 
 Omit `signer` to use the organization’s `default` identity. For a different

@@ -1,0 +1,52 @@
+name: Release provenance
+description: Attest a flat release directory or verify it against a trusted same-repository builder
+inputs:
+  mode:
+    description: attest or verify
+    required: true
+  assets:
+    description: Directory containing exactly the files to publish
+    default: dist
+  rebuild:
+    description: Optional directory from a second independent build to require before attesting
+    default: ''
+  prefix:
+    description: Basename for the Sigstore bundle and in-toto envelope
+    default: release-provenance
+  signer:
+    description: Required in verify mode, the trusted reusable workflow filename in .github/workflows
+    default: ''
+  evidence:
+    description: Directory to write or read the bundle and envelope
+    default: evidence
+runs:
+  using: composite
+  steps:
+    - id: subjects
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        SIGNING_RUNNER: ${{ runner.environment }}
+        ASSETS: ${{ inputs.assets }}
+        REBUILD: ${{ inputs.rebuild }}
+        PREFIX: ${{ inputs.prefix }}
+        SIGNER: ${{ inputs.signer }}
+        EVIDENCE: ${{ inputs.evidence }}
+        GH_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/subjects.py"
+    - id: attest
+      if: inputs.mode == 'attest'
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      with:
+        subject-checksums: ${{ steps.subjects.outputs.checksums }}
+    - if: inputs.mode == 'attest'
+      shell: bash
+      env:
+        BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        PREFIX: ${{ inputs.prefix }}
+        EVIDENCE: ${{ inputs.evidence }}
+      run: |
+        mkdir -- "$EVIDENCE"
+        cp -- "$BUNDLE" "$EVIDENCE/$PREFIX.sigstore.json"
+        jq -ce '.dsseEnvelope | select(.payloadType == "application/vnd.in-toto+json" and (.signatures | length > 0))' \
+          "$BUNDLE" > "$EVIDENCE/$PREFIX.intoto.jsonl"
