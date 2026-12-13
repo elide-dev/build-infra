@@ -33,6 +33,16 @@ the release PRs opened or updated, including their number and branch names.
 Use [release provenance](../release-provenance/README.md) to attest release files in an isolated job,
 compare independent rebuilds and verify every file before publication.
 
+## Require verified source
+
+Set `require-source-l4: true` after [source issuance](../verify-release-source/README.md)
+is operating. Order this call after issuance on the same push. This opt-in
+requires a verified default-branch VSA and source provenance before the release
+job can access credentials. The tag signer rejects a release candidate other
+than the verified event commit. Older pending release candidates need separate
+qualification. Existing callers default to disabled. Update cloud trust for
+the reviewed workflow SHA before switching the privileged release pin.
+
 ## Require release review
 
 Set `with.require-release-review: true` on the reusable workflow call to

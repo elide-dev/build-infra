@@ -84,3 +84,47 @@ test('requires authenticated exact subjects, envelope and workflow identity', t 
   fs.writeFileSync(file('proof/test.intoto.jsonl'), '{"changed":true}');
   run(verify, false);
 });
+
+test('qualify requires two signed builds over exactly the reviewed inputs and bytes', t => {
+  const {file, run} = fixture(t);
+  fs.cpSync(file('dist'), file('other'), {recursive: true});
+  fs.mkdirSync(file('proof'));
+  fs.writeFileSync(file('gh'), '#!/bin/sh\ncat "$5"\nexit "$EXIT"\n', {mode: 0o755});
+  const policy = {
+    workflow: 'elide-dev/example/.github/workflows/build.yml', revision: 'c'.repeat(40),
+    builder: 'https://example.org/builder', buildType: 'https://example.org/offline',
+    inputs: {'https://example.org/compiler': digest}, externalParameters: {platform: 'linux'},
+  };
+  const env = {MODE: 'qualify', REBUILD: 'other', BUILDER_POLICY: JSON.stringify(policy), EXIT: '0'};
+  function write(name, id, extra = {}) {
+    const statement = {
+      subject: [{name: 'a.jar', digest: {sha256: digest}}],
+      predicate: {
+        buildDefinition: {
+          buildType: policy.buildType, externalParameters: policy.externalParameters,
+          resolvedDependencies: [
+            {uri: 'git+https://github.com/elide-dev/example@refs/tags/v1', digest: {gitCommit: 'a'.repeat(40)}},
+            {uri: 'https://example.org/compiler', digest: {sha256: digest}},
+          ], ...extra,
+        },
+        runDetails: {builder: {id: policy.builder}, metadata: {invocationId: id}},
+      },
+    };
+    fs.writeFileSync(file('proof/' + name + '.sigstore.json'), JSON.stringify([{verificationResult: {statement}}]));
+  }
+  write('primary', '1');
+  write('rebuild', '2');
+  run(env);
+  run({...env, EXIT: '1'}, false);
+  run({...env, BUILDER_POLICY: ''}, false);
+  run({...env, REBUILD: ''}, false);
+  write('rebuild', '1');
+  run(env, false);
+  for (const change of [{resolvedDependencies: []}, {buildType: 'other'}, {externalParameters: {}}]) {
+    write('rebuild', '2', change);
+    run(env, false);
+  }
+  write('rebuild', '2');
+  fs.writeFileSync(file('other/a.jar'), 'tampered');
+  run(env, false);
+});
