@@ -3,7 +3,7 @@ const {execFileSync} = require('node:child_process');
 function pages(path) {
   const result = execFileSync('gh', ['api', '--paginate', '--slurp', path], {
     encoding: 'utf8',
-    env: {PATH: process.env.PATH, HOME: process.env.HOME, GH_TOKEN: process.env.GH_TOKEN},
+    env: {PATH: '/usr/bin:/bin:/usr/local/bin', HOME: process.env.HOME, GH_TOKEN: process.env.GH_TOKEN},
     maxBuffer: 16 * 1024 * 1024,
   });
   return JSON.parse(result).flat();
@@ -22,8 +22,10 @@ function requireReview(repository, branch, sha, list = pages) {
   // GitHub lists reviews chronologically. Comments don't supersede a vote.
   const votes = new Map();
   for (const review of list(repo + '/pulls/' + pr.number + '/reviews?per_page=100')) {
-    if (review.user?.type !== 'User' || !review.user.id || review.user.id === pr.user.id ||
-        !(Date.parse(review.submitted_at) < Date.parse(pr.merged_at))) continue;
+    const submitted = Date.parse(review.submitted_at);
+    const merged = Date.parse(pr.merged_at);
+    if (!Number.isFinite(submitted) || !Number.isFinite(merged) || submitted >= merged) continue;
+    if (review.user?.type !== 'User' || !review.user.id || review.user.id === pr.user.id) continue;
     if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) {
       votes.set(review.user.id, review);
     }
