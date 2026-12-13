@@ -41,4 +41,10 @@ function requireReview(repository, branch, sha, list = pages) {
   throw new Error('Require independent approval of the final head before merge for PR #' + pr.number);
 }
 
-module.exports = {requireReview};
+function requireVerifiedCommit(candidate, event, verified) {
+  if (!/^[0-9a-f]{40}$/.test(candidate) || candidate !== event || candidate !== verified) {
+    throw new Error('Release candidate does not match the verified Source L4 commit');
+  }
+}
+
+module.exports = {requireReview, requireVerifiedCommit};

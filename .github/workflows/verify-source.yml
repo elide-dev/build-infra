@@ -1,0 +1,65 @@
+name: Verify Source L4
+on:
+  workflow_call:
+    outputs:
+      commit:
+        description: Event commit with verified default-branch source evidence
+        value: ${{ jobs.verify.outputs.commit }}
+      provenance-sha256:
+        description: Verified source provenance bundle digest
+        value: ${{ jobs.verify.outputs.provenance-sha256 }}
+      vsa-sha256:
+        description: Verified Source VSA bundle digest
+        value: ${{ jobs.verify.outputs.vsa-sha256 }}
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.verify.outputs.commit }}
+      provenance-sha256: ${{ steps.verify.outputs.provenance-sha256 }}
+      vsa-sha256: ${{ steps.verify.outputs.vsa-sha256 }}
+    steps:
+      - name: Require trusted release context
+        env:
+          REVISION: ${{ job.workflow_sha }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$OWNER_ID" == 101684957 && "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
+          [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" || "$GITHUB_REF" == refs/tags/v* ]]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: elide-dev/build-infra
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Read the event commit's Git note
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for key in "${GITHUB_SHA:0:2}/${GITHUB_SHA:2}" "$GITHUB_SHA"; do
+            if gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/$GITHUB_REPOSITORY/contents/$key?ref=refs/notes/commits" > "$RUNNER_TEMP/source-note.jsonl"; then
+              exit 0
+            fi
+          done
+          echo "::error::No readable source note for $GITHUB_SHA"
+          exit 1
+      - name: Select the default-branch evidence
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 -I actions/verify-release-source/notes.py
+      - id: verify
+        uses: ./actions/verify-release-source
+        with:
+          provenance: ${{ runner.temp }}/source-evidence/source.sigstore.json
+          vsa: ${{ runner.temp }}/source-evidence/summary.sigstore.json
+      - name: Retain verified evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source-evidence/
+          if-no-files-found: error

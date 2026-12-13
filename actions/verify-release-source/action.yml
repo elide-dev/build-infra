@@ -1,0 +1,35 @@
+name: Verify release source
+description: Require signed source provenance and a Source L4 VSA before building the event commit
+inputs:
+  provenance:
+    description: Single source provenance Sigstore bundle
+    required: true
+  vsa:
+    description: Single source verification summary Sigstore bundle
+    required: true
+outputs:
+  commit:
+    description: Verified event commit
+    value: ${{ steps.check.outputs.commit }}
+  provenance-sha256:
+    description: SHA-256 of the verified source provenance bundle
+    value: ${{ steps.check.outputs.provenance-sha256 }}
+  vsa-sha256:
+    description: SHA-256 of the verified VSA bundle
+    value: ${{ steps.check.outputs.vsa-sha256 }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      uses: slsa-framework/actions/install/verifier@319b4deaa17afa912337a6f797b78fbe611eaf0a # v0.2.3
+      with:
+        version: v0.1.2
+        verify: 'true'
+    - id: check
+      shell: bash
+      env:
+        VERIFIER: ${{ steps.install.outputs.path }}
+        PROVENANCE: ${{ inputs.provenance }}
+        VSA: ${{ inputs.vsa }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: python3 -I "$GITHUB_ACTION_PATH/verify.py"

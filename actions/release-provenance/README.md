@@ -90,3 +90,40 @@ No build scripts, checkout, caches or unpacking release archives in the signer.
 Test with a separate smoke workflow identity before production. Include cases
 for a wrong signer, wrong source revision, missing file and modified bytes.
 Keep historical release evidence unchanged.
+
+## Qualify independent builds before publication
+
+Use `mode: qualify` as a separate read-only step after
+[source verification](../verify-release-source/README.md). Download primary
+outputs into `assets`, second outputs into `rebuild`, and their signed SLSA v1
+bundles into `evidence/primary.sigstore.json` and `evidence/rebuild.sigstore.json`.
+The action checks both signatures, event source, signer workflow and revision,
+complete subject sets, identical bytes, distinct invocation IDs, builder,
+build type, external parameters and exact resolved dependency sets.
+It does not issue an attestation in this mode.
+
+Set `builder-policy` to JSON from the trusted workflow or a reviewed lock file,
+never a build output. The following schema example uses illustrative values.
+
+```json
+{
+  "workflow": "elide-dev/example/.github/workflows/offline.yml",
+  "revision": "0123456789abcdef0123456789abcdef01234567",
+  "builder": "https://example.org/builders/isolated",
+  "buildType": "https://example.org/build-types/offline/v1",
+  "externalParameters": {"platform": "linux-amd64"},
+  "inputs": {"https://example.org/compiler": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
+}
+```
+
+The source dependency is derived from the event as
+`git+https://github.com/OWNER/REPO@REF` with `gitCommit`. Declare every other
+material by URI and SHA-256. Include the source evidence digests from the
+verification job as materials if the builder consumes them.
+
+Only trust an independently assessed builder that enforces offline execution,
+complete predeclared inputs, independent clean workers and platform-controlled
+provenance. The GitHub-hosted check applies to the signer. Two invocation IDs
+cannot prove worker isolation. A generic GitHub attestation does not implement
+this contract. No builder is authorized by default. Keep both signed records
+with the release and repeat the check before mirroring.

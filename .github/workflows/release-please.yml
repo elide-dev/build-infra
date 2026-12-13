@@ -6,6 +6,10 @@ on:
         description: Signing identity registered in build-infra
         type: string
         default: default
+      require-source-l4:
+        description: Require signed Source L4 evidence for the exact event commit before release
+        type: boolean
+        default: false
       require-release-review:
         description: Require independent approval of the final release PR head before merge
         type: boolean
@@ -35,10 +39,21 @@ on:
         value: ${{ jobs.release.outputs.prs }}
 permissions:
   contents: read
-  id-token: write
 jobs:
+  source:
+    if: inputs.require-source-l4
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-source.yml
   release:
+    permissions:
+      contents: read
+      id-token: write
+    needs: source
     if: >-
+      !cancelled() &&
+      (!inputs.require-source-l4 ||
+       (needs.source.result == 'success' && needs.source.outputs.commit == github.sha)) &&
       github.repository_owner_id == '101684957' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
@@ -112,6 +127,8 @@ jobs:
           TAG_SIGNING_FINGERPRINT: ${{ steps.tag-passphrase.outputs.fingerprint }}
           TAG_SIGNING_PASSPHRASE: ${{ steps.tag-passphrase.outputs.passphrase }}
           TAG_SIGNING_KEY: ${{ steps.keys.outputs.tag }}
+          REQUIRE_SOURCE_L4: ${{ inputs.require-source-l4 }}
+          VERIFIED_COMMIT: ${{ needs.source.outputs.commit }}
           REQUIRE_RELEASE_REVIEW: ${{ inputs.require-release-review }}
           CONFIG_FILE: ${{ inputs.config-file }}
           MANIFEST_FILE: ${{ inputs.manifest-file }}

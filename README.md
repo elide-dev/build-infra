@@ -18,6 +18,9 @@ through Google Cloud workload identity.
 Use [release provenance](actions/release-provenance/README.md) to attest release files in an isolated job,
 compare independent rebuilds and verify every file before publication.
 
+[Source verification](actions/verify-release-source/README.md) checks branch
+and tag protections and verifies signed L4 evidence for the release revision.
+
 ## Binary size reports
 
 Elide Runtime uses the [devops CLI](services/client) to record binary sizes with

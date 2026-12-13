@@ -2,8 +2,11 @@ name: Release provenance
 description: Attest a flat release directory or verify it against a trusted same-repository builder
 inputs:
   mode:
-    description: attest or verify
+    description: attest, verify, or qualify two independent builder attestations
     required: true
+  builder-policy:
+    description: Reviewed JSON policy for qualify mode, fixed in the trusted caller
+    default: ''
   assets:
     description: Directory containing exactly the files to publish
     default: dist
@@ -25,6 +28,7 @@ runs:
     - id: subjects
       shell: bash
       env:
+        BUILDER_POLICY: ${{ inputs.builder-policy }}
         MODE: ${{ inputs.mode }}
         SIGNING_RUNNER: ${{ runner.environment }}
         ASSETS: ${{ inputs.assets }}

@@ -36,3 +36,12 @@ test('requires a current independent human vote on the final head', () => {
     assert.throws(() => check([pr], reviews), /independent approval/);
   }
 });
+
+test('binds the release candidate to both the event and verified source', () => {
+  const {requireVerifiedCommit} = require('./review.cjs');
+  requireVerifiedCommit(sha, sha, sha);
+  const other = 'b'.repeat(40);
+  for (const args of [[sha, sha, ''], [other, sha, sha], [sha, other, sha], [sha, sha, other], ['', '', '']]) {
+    assert.throws(() => requireVerifiedCommit(...args), /verified Source L4 commit/);
+  }
+});
