@@ -94,7 +94,7 @@ jobs:
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --filter @elide-build-infra/release-please --prod --frozen-lockfile --ignore-scripts
-      - uses: ./actions/cloud-identity
+      - uses: $/actions/cloud-identity
         with:
           provider: projects/366849973209/locations/global/workloadIdentityPools/github-release/providers/github
           service-account: release@elide-ci.iam.gserviceaccount.com
