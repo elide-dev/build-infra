@@ -3,3 +3,7 @@ paths:
     ignore:
       # GitHub.com's reusable workflow identity was added after actionlint 1.7.12.
       - 'property "workflow_sha" is not defined in object type'
+  '.github/workflows/*.{yml,yaml}':
+    ignore:
+      # actionlint 1.7.12 predates GitHub's repository-relative action syntax.
+      - '^specifying action "(?:\$/actions/cloud\-identity|\$/actions/verify\-release\-source)" in invalid format because ref is missing\.'

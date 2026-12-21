@@ -58,7 +58,7 @@ jobs:
         with:
           name: ${{ inputs.artifact }}
           path: ${{ runner.temp }}/release-assets
-      - uses: ./actions/cloud-identity
+      - uses: $/actions/cloud-identity
         if: inputs.scheme != 'sigstore'
         with:
           provider: projects/366849973209/locations/global/workloadIdentityPools/github-release/providers/github
